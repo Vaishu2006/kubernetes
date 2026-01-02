@@ -1,0 +1,226 @@
+apt install docker.io
+docker images
+docker ps(for conatiners)
+docker pull nginx (or any other image)
+docker run -d --name my-app -p8081:80 httpd
+docker commit my-app my-httpd-app:1.0
+
+sudo apt update
+sudo apt install -y unzip curl
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
+aws --version
+aws configure
+
+iam role--user -- administrator access -configure
+
+push commands
+
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 605134454982.dkr.ecr.us-east-1.amazonaws.com
+docker tag my-httpd-app:1.0 605134454982.dkr.ecr.us-east-1.amazonaws.com/my-app:latest
+docker push 605134454982.dkr.ecr.us-east-1.amazonaws.com/my-app:latest
+
+
+pushing other image:
+docker run -d --name my-nginx-app -p 8082:80 nginx
+docker ps
+docker commit my-nginx-app my-nginx-custom:1.0
+docker images
+docker tag my-nginx-custom:1.0 605134454982.dkr.ecr.us-east-1.amazonaws.com/my-app:nginx-v1
+aws ecr get-login-password --region us-east-1 \
+| docker login --username AWS --password-stdin 605134454982.dkr.ecr.us-east-1.amazonaws.com
+docker push 605134454982.dkr.ecr.us-east-1.amazonaws.com/my-app:nginx-v1
+
+
+Kubernetes:
+
+SG->8080
+etcd ->k8s->scheduler
+kubectl create deployment app --image=nginx
+kubectl get deployment
+kubectl get pods
+kubectl get replicaset
+
+kubectl create deployment deploymentname —image=imagename
+kubectl describe deployment deploymentname
+kubectl get deployment -o wide
+kubectl get pods
+kubectl get pods -o wide
+kubectl edit deployment deploymentname
+kubectl describe pod podname
+kubectl get all
+kubectl get all -o wide
+kubectl exec -it <podname> -- /bin/bash
+kubectl exec -it mydep-66c55fb688-4v474 -- /bin/bash
+
+
+kubectl logs podname
+kubectl delete deployment deploname
+
+kubectl exec -it app-6477cff7b-2bp52 -- /bin/bash
+env
+kubectl expose deployment deploymentname --type=NodePort --port:80
+kubectl get services
+kubectl scale deployment deploymentname --replicas=3
+kubectl apply  -f  deployment name
+
+k8s-namespaces:
+default namespace : access given to the user
+node-lease,public,system
+etcd -brain of k8s
+
+kubectl create namespace name
+kubectl get namespaces
+kubectl apply  -f  deployment name
+kubectl apply -f deployment name -n my-namespace(created namespace name)
+kubectl get deployment -n my-namespace
+kubectl delete namespace my-namespace
+
+
+mongodb-root,password:(27017)
+Internal service
+
+node application(3000)
+
+mongo-express:(8081)
+root ,password of mongodb
+external service,
+nodeport -30000-32700
+
+
+secret:username and password and configmap : link for the database
+
+first deploy the secret
+echo 'password' | base64 -- to change password
+kubectl logs podname -n namespace name
+
+
+
+
+
+# 2. Create YAML files (paste content inside each)
+vim mongo-secret.yaml
+vim mongo-configmap.yaml
+vim mongo.yaml
+vim mongo-express.yaml
+
+# 3. Create namespace
+kubectl create namespace mongo
+
+# 4. Apply YAML files in correct order
+kubectl apply -f mongo-secret.yaml -n mongo
+kubectl apply -f mongo-configmap.yaml -n mongo
+kubectl apply -f mongo.yaml -n mongo
+kubectl apply -f mongo-express.yaml -n mongo
+
+# 5. Check pods and services
+kubectl get pods -n mongo
+kubectl get svc -n mongo
+
+# 6. Check MongoDB logs
+kubectl logs -n mongo deployment/mongodb
+
+# 7. Check Mongo Express logs
+kubectl logs -n mongo deployment/mongo-express
+kubectl logs -n mongo mongo-express logs
+
+# 8. Follow Mongo Express logs (optional)
+kubectl logs -n mongo deployment/mongo-express -f
+
+# 9. Get pod labels (debugging)
+kubectl get pods -n mongo --show-labels
+
+# 10. Get all resources in mongo namespace
+kubectl get all -n mongo
+
+# 11. Get node details (use EC2 console for public IP)
+kubectl get nodes -o wide
+
+# 12. Restart mongo-express if needed
+kubectl rollout restart deployment mongo-express -n mongo
+
+# 13. Describe service (debug NodePort)
+kubectl describe svc mongo-express-service -n mongo
+
+
+
+mongo express -browser login -UI Login
+mongosecret -db login
+
+
+
+-------------changing express
+
+# ===============================
+# 1. Encode NEW MongoDB credentials using echo
+# (example: dbadmin / dbpass123)
+# ===============================
+
+echo -n dbadmin | base64
+echo -n dbpass123 | base64
+
+
+# ===============================
+# 2. Edit mongo-secret.yaml and replace values
+# ===============================
+
+nano mongo-secret.yaml
+# Update data section like below:
+# mongo-root-username: ZGJhZG1pbg==
+# mongo-root-password: ZGJwYXNzMTIz
+# Save and exit (CTRL+O, Enter, CTRL+X)
+
+
+# ===============================
+# 3. Apply updated Secret
+# ===============================
+
+kubectl apply -f mongo-secret.yaml -n mongo
+
+
+# ===============================
+# 4. Restart MongoDB and Mongo Express
+# ===============================
+
+kubectl rollout restart deployment mongodb-deployment -n mongo
+kubectl rollout restart deployment mongo-express -n mongo
+
+
+# ===============================
+# 5. Verify pods restarted
+# ===============================
+
+kubectl get pods -n mongo
+
+
+# ===============================
+# 6. Enter MongoDB pod
+# ===============================
+
+kubectl exec -it $(kubectl get pod -n mongo -l app=mongodb -o jsonpath="{.items[0].metadata.name}") -n mongo -- sh
+
+
+# ===============================
+# 7. Login to MongoDB using NEW credentials
+# ===============================
+
+mongosh -u dbadmin -p dbpass123 --authenticationDatabase admin
+
+
+# ===============================
+# 8. (Optional) Test OLD credentials – should FAIL
+# ===============================
+
+mongosh -u admin -p pass --authenticationDatabase admin
+
+
+# ===============================
+# 9. Exit mongosh and pod
+# ===============================
+
+exit
+exit
+
+
+
